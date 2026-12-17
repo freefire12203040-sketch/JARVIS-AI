@@ -1,0 +1,23 @@
+name: Headroom token optimizer (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-and-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install Headroom CLI
+        run: python -m pip install --upgrade 'headroom-ai[all]'
+      - name: Verify Headroom
+        run: |
+          headroom --version
+          headroom doctor
