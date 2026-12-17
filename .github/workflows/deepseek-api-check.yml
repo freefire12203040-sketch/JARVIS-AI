@@ -1,0 +1,37 @@
+name: DeepSeek API check (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify DeepSeek API key without exposing it
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: |
+          if [ -z "$DEEPSEEK_API_KEY" ]; then
+            echo "DEEPSEEK_API_KEY secret is missing"
+            exit 1
+          fi
+          code=$(curl -sS -o /tmp/deepseek-response.json -w "%{http_code}" \
+            https://api.deepseek.com/models \
+            -H "Authorization: Bearer $DEEPSEEK_API_KEY" \
+            -H "Accept: application/json")
+          if [ "$code" != "200" ]; then
+            echo "DeepSeek API check failed (HTTP $code). Response body hidden to avoid leaking sensitive details."
+            exit 1
+          fi
+          echo "DeepSeek API authentication succeeded (HTTP 200)."
+          python - <<'PY'
+          import json
+          with open('/tmp/deepseek-response.json', encoding='utf-8') as f:
+              data = json.load(f)
+          models = [x.get('id') for x in data.get('data', []) if x.get('id')]
+          print('Available model IDs:', ', '.join(models) if models else 'API returned no model IDs')
+          PY
