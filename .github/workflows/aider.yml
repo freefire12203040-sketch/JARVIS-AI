@@ -1,0 +1,51 @@
+name: Aider (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: Task for Aider to perform in this repository
+        required: true
+        type: string
+      model:
+        description: Aider model name
+        required: false
+        default: gemini/gemini-2.5-pro
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  aider:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Aider
+        run: python -m pip install --upgrade aider-chat
+
+      - name: Run Aider
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          AIDER_TASK: ${{ inputs.prompt }}
+          AIDER_MODEL: ${{ inputs.model }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "Missing repository secret: GEMINI_API_KEY"
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          aider --model "$AIDER_MODEL" --message "$AIDER_TASK" --yes-always
+          git push origin HEAD:main
