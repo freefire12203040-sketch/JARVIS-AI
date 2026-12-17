@@ -1,0 +1,20 @@
+name: RTK token optimizer (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-and-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install RTK (Rust Token Killer)
+        run: curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/master/install.sh | sh
+      - name: Verify RTK
+        run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/rtk" --version
+          "$HOME/.local/bin/rtk" gain
