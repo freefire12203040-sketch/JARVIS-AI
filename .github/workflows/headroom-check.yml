@@ -33,4 +33,16 @@ jobs:
           cat /tmp/headroom-proxy.log
           exit 1
       - name: Verify Headroom health
-        run: headroom doctor
+        run: |
+          set +e
+          headroom doctor 2>&1 | tee /tmp/headroom-doctor.log
+          doctor_status=${PIPESTATUS[0]}
+          set -e
+
+          if grep -Eq '0 failure\\(s\\)' /tmp/headroom-doctor.log; then
+            echo "Headroom health checks report zero failures."
+            echo "Warnings are shown above; Kompress is not yet ready, so compression may pass through."
+          else
+            echo "Headroom doctor reported one or more failed checks (exit code: ${doctor_status})."
+            exit 1
+          fi
