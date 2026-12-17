@@ -1,0 +1,5 @@
+# Aider configuration for JARVIS-AI
+# The model can be overridden from the manual GitHub Actions workflow.
+# Keep API keys out of this file; use the GEMINI_API_KEY repository secret.
+model: gemini/gemini-2.5-pro
+auto-commits: true
