@@ -17,7 +17,20 @@ jobs:
           python-version: '3.13'
       - name: Install Headroom CLI
         run: python -m pip install --upgrade 'headroom-ai[all]'
-      - name: Verify Headroom
+      - name: Verify Headroom CLI
+        run: headroom --version
+      - name: Start Headroom proxy
         run: |
-          headroom --version
-          headroom doctor
+          nohup headroom proxy --port 8787 >/tmp/headroom-proxy.log 2>&1 &
+          for i in $(seq 1 30); do
+            if python -c 'import socket; s=socket.create_connection(("127.0.0.1",8787),timeout=1); s.close()' 2>/dev/null; then
+              echo "Headroom proxy is accepting connections."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Headroom proxy did not start; diagnostic output follows:"
+          cat /tmp/headroom-proxy.log
+          exit 1
+      - name: Verify Headroom health
+        run: headroom doctor
